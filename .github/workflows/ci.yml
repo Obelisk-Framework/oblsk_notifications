@@ -1,0 +1,35 @@
+name: Plugin tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out plugin
+        uses: actions/checkout@v4
+        with:
+          path: plugins/oblsk_notifications
+          persist-credentials: false
+      - name: Run plugin tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          specs=("$PWD"/plugins/oblsk_notifications/tests/**/*.test.js)
+          if (( ${#specs[@]} == 0 )); then
+            echo "No test files found for oblsk_notifications" >&2
+            exit 1
+          fi
+          failed=0
+          for test_file in "${specs[@]}"; do
+            echo "Running $test_file"
+            node --test "$test_file" || failed=1
+          done
+          exit "$failed"
